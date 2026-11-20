@@ -5,7 +5,18 @@ from pathlib import Path
 APP_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = APP_DIR.parent
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{PROJECT_DIR / 'tickets.db'}")
+
+
+def normalize_database_url(url: str) -> str:
+    """Hosts such as Neon, Render and Heroku hand out postgres:// or postgresql:// URLs, which SQLAlchemy
+    maps to the old psycopg2 driver. This project ships psycopg 3, so point those URLs at it."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+DATABASE_URL = normalize_database_url(os.getenv("DATABASE_URL", f"sqlite:///{PROJECT_DIR / 'tickets.db'}"))
 
 # Run pending database migrations when the app starts. Turn off if you migrate as a separate deploy step.
 AUTO_MIGRATE = os.getenv("AUTO_MIGRATE", "1").strip().lower() not in ("0", "false", "no", "off")

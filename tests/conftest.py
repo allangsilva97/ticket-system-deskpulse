@@ -2,7 +2,9 @@ import os
 import tempfile
 
 # Must be set before the app is imported.
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
+# SQLite by default. Set TEST_DATABASE_URL to run the suite against another database (e.g. a scratch PostgreSQL
+# database: the fixtures drop and recreate every table in it).
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{tempfile.mkdtemp()}/test.db"
 os.environ["PASSWORD_HASH_ITERATIONS"] = "1000"  # fast hashing for tests
 os.environ["AUTO_MIGRATE"] = "0"  # the fixtures build the tables straight from the models
 

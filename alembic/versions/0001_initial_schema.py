@@ -198,3 +198,10 @@ def downgrade() -> None:
 
     op.drop_table('companies')
     # ### end Alembic commands ###
+
+    # PostgreSQL keeps ENUM types after their tables are gone, which makes a later `upgrade` fail with
+    # "type ... already exists". SQLite has no such types, so this is a no-op there.
+    bind = op.get_bind()
+    if bind.dialect.name == 'postgresql':
+        for name in ('ticketcategory', 'ticketpriority', 'ticketstatus', 'assetstatus', 'assettype', 'userrole'):
+            sa.Enum(name=name).drop(bind, checkfirst=True)
