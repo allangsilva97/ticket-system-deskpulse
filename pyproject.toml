@@ -1,7 +1,7 @@
 [project]
 name = "ticket-system"
 version = "2.0.0"
-requires-python = ">=3.9"
+requires-python = ">=3.11"  # fastapi 0.162 needs 3.11+
 # Runtime dependencies. Hosts that build from pyproject.toml (e.g. Vercel) install only what is listed here,
 # so keep these pins identical to requirements.txt (tests/test_dependencies.py checks it).
 dependencies = [
