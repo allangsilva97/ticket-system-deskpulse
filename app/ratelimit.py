@@ -17,7 +17,18 @@ _MAX_TRACKED = 10_000   # hard cap on distinct counters, so a flood of fake emai
 
 
 def client_ip(request: Request) -> str:
-    # Behind a reverse proxy, run uvicorn with --proxy-headers so this is the real client, not the proxy.
+    """The address the throttles count against.
+
+    Behind trusted proxies, set TRUSTED_PROXY_HOPS to how many of them sit in front of the app: the client is then
+    the N-th X-Forwarded-For entry counted from the RIGHT, the one our own proxy appended. Entries further left come
+    from the client and can be forged, so they never count. With 0 (default) only the TCP peer counts.
+    Do not run uvicorn with --forwarded-allow-ips='*': it trusts the forgeable first entry instead.
+    """
+    hops = config.TRUSTED_PROXY_HOPS
+    if hops > 0:
+        chain = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(chain) >= hops:
+            return chain[-hops]
     return request.client.host if request.client else "unknown"
 
 

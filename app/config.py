@@ -27,6 +27,10 @@ TOKEN_TTL_HOURS = int(os.getenv("TOKEN_TTL_HOURS", "168"))  # 7 days
 # PBKDF2 work factor (OWASP 2023 recommends 600k for PBKDF2-SHA256). Tests lower it for speed.
 PASSWORD_HASH_ITERATIONS = int(os.getenv("PASSWORD_HASH_ITERATIONS", "600000"))
 
+# How many trusted reverse proxies sit in front of the app (0 = none). Sets which X-Forwarded-For entry is the client
+# for the sign-in throttle; see app/ratelimit.py. Vercel and Render each add one.
+TRUSTED_PROXY_HOPS = int(os.getenv("TRUSTED_PROXY_HOPS", "0") or 0)
+
 # Sign-in throttle: after this many failed attempts inside the window, further attempts get a 429.
 LOGIN_MAX_FAILURES = int(os.getenv("LOGIN_MAX_FAILURES", "5"))
 LOGIN_WINDOW_SECONDS = int(os.getenv("LOGIN_WINDOW_SECONDS", "900"))  # 15 minutes

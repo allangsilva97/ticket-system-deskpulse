@@ -54,10 +54,12 @@ pytest
 | `SETUP_TOKEN` | *(empty)* | If set, creating the first admin needs this code. **Set it on any server others can reach.** |
 | `LOGIN_MAX_FAILURES` / `LOGIN_WINDOW_SECONDS` | `5` / `900` | Failed sign-ins allowed per account (and 4× that per IP) before a 15-minute lockout |
 | `ENABLE_DOCS` | `1` | Set to `0` to hide `/docs`, `/redoc` and `/openapi.json` on a public server |
+| `TRUSTED_PROXY_HOPS` | `0` | How many trusted reverse proxies sit in front (Vercel, Render: 1). The sign-in throttle then counts the N-th `X-Forwarded-For` entry from the right; forged entries further left are ignored |
+| `AUTO_MIGRATE` | `1` | Set to `0` on serverless hosts and run `alembic upgrade head` once as a deploy step |
 
 ## Security
 
-- **Run it on `127.0.0.1`** (the default). Don't start it with `--host 0.0.0.0` unless it sits behind a reverse proxy with HTTPS. With a proxy, add `--proxy-headers` so the throttle sees the real client IP.
+- **Run it on `127.0.0.1`** (the default). Don't start it with `--host 0.0.0.0` unless it sits behind a reverse proxy with HTTPS. With a proxy, set `TRUSTED_PROXY_HOPS` so the throttle sees the real client IP (never `--forwarded-allow-ips='*'`).
 - **First run on a shared server:** set `SETUP_TOKEN` before the first start, or anyone who reaches the page first becomes admin.
 - Passwords are hashed with salted PBKDF2-SHA256; sessions store only a SHA-256 of the token; failed sign-ins are throttled; every response carries a strict Content-Security-Policy, `nosniff`, `X-Frame-Options: DENY`, and `no-store` on `/api/*`.
 - The sign-in token lives in `localStorage`, so an XSS bug would expose it. All user text is escaped and the CSP blocks inline scripts, but if you take this beyond a team tool, move the session to an `HttpOnly` cookie.
