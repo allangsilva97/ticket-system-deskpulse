@@ -109,3 +109,13 @@ tests/           pytest suite
 
   Other commands: `alembic current`, `alembic history`, `alembic downgrade -1`. A database created before Alembic (by `create_all`) has no `alembic_version` table: back it up and delete it, or run `alembic stamp 0001` only if its schema is exactly the one in `0001_initial_schema.py`.
 - Sessions are stored in `localStorage` and the API uses `Authorization: Bearer`. Serve it over **HTTPS** anywhere other than your own machine (HSTS is sent automatically on HTTPS requests).
+
+## Deploy on Vercel + Neon (PostgreSQL)
+
+- Create a Neon database (Vercel Marketplace) and use its URL as `DATABASE_URL`; `postgres://` / `postgresql://` URLs use psycopg 3.
+- Set `DATABASE_URL`, `AUTO_MIGRATE=0`, `ENABLE_DOCS=0`, `SETUP_TOKEN` (random) and `TRUSTED_PROXY_HOPS=1`.
+- Run `alembic upgrade head` once from your machine against that database (the tables are not created at request time).
+- Create the first admin before the site is public (the setup page is open until a user exists), for example by inserting
+  it with `app.security.hash_password` against the Neon database.
+- Vercel installs only `[project].dependencies` from `pyproject.toml`; `tests/test_dependencies.py` keeps it in sync with `requirements.txt`.
+- Run the suite on PostgreSQL with a scratch database: `TEST_DATABASE_URL=postgresql://... pytest`.
