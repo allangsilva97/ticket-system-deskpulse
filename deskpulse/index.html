@@ -205,6 +205,7 @@
                         <select id="tf-company" class="field"></select>
                     </div>
                 </div>
+                <p id="tf-no-company" class="hidden text-xs text-amber-700 dark:text-amber-300"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Nenhuma empresa cadastrada. Peça a um administrador para cadastrar uma em Gestão de usuários.</p>
                 <div>
                     <label for="tf-subject" class="field-label">Assunto / resumo do problema</label>
                     <input type="text" id="tf-subject" required maxlength="120" placeholder="ex.: falha na conexão da VPN" class="field">
@@ -330,6 +331,42 @@
                 <div class="flex justify-end gap-3 pt-2">
                     <button type="button" class="btn btn-secondary" data-action="close-modal" data-modal="user-modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Salvar usuário</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add / edit company -->
+    <div id="company-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="company-modal-title">
+        <div class="modal-panel max-w-md">
+            <button type="button" class="modal-close" data-action="close-modal" data-modal="company-modal" aria-label="Fechar janela"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+            <div class="mb-6 pr-8">
+                <h3 id="company-modal-title" class="text-xl font-bold">Nova empresa</h3>
+                <p class="text-sm muted mt-1">Os chamados e os usuários finais ficam vinculados a uma empresa.</p>
+            </div>
+            <form id="company-form" data-form="company" class="space-y-4">
+                <input type="hidden" id="cmp-id">
+                <div>
+                    <label for="cmp-name" class="field-label">Nome da empresa</label>
+                    <input type="text" id="cmp-name" required maxlength="255" placeholder="Acme Ltda." class="field" data-autofocus>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cmp-email" class="field-label">E-mail de contato</label>
+                        <input type="email" id="cmp-email" maxlength="120" class="field">
+                    </div>
+                    <div>
+                        <label for="cmp-phone" class="field-label">Telefone</label>
+                        <input type="text" id="cmp-phone" maxlength="50" class="field">
+                    </div>
+                </div>
+                <div>
+                    <label for="cmp-address" class="field-label">Endereço</label>
+                    <input type="text" id="cmp-address" maxlength="2000" class="field">
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" class="btn btn-secondary" data-action="close-modal" data-modal="company-modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar empresa</button>
                 </div>
             </form>
         </div>

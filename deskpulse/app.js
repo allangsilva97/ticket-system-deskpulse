@@ -194,6 +194,7 @@ const SERVER_TEXT = {
     'Too many failed attempts. Please wait a few minutes and try again.': 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
     'Current password is incorrect': 'A senha atual está incorreta.',
     'A user with this email already exists': 'Já existe um usuário com esse e-mail.',
+    'A company with this name already exists': 'Já existe uma empresa com esse nome.',
     'An asset with this serial number already exists': 'Outro ativo já usa esse número de série.',
     'Your account is not linked to a company. Ask an administrator.': 'Sua conta não está vinculada a uma empresa. Peça a um administrador.',
     'That asset is not assigned to you': 'Esse ativo não está atribuído a você.',
@@ -946,7 +947,75 @@ function viewUsers() {
                 </table>
             </div>
         </div>
+        ${companiesCard()}
     </div>`;
+}
+
+// --- Companies (admins; technicians pick one when they open a ticket) ---
+function companiesCard() {
+    const admin = can('manageUsers');
+    return h`
+    <div class="card p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+                <h2 class="font-bold text-lg">Empresas atendidas</h2>
+                <p class="text-sm muted">Os chamados e os usuários finais ficam vinculados a uma empresa.</p>
+            </div>
+            ${admin ? h`<button type="button" data-action="open-company" class="btn btn-primary btn-sm w-fit py-2.5"><i class="fa-solid fa-building" aria-hidden="true"></i> Adicionar empresa</button>` : ''}
+        </div>
+        ${state.companies.length ? h`
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <caption class="sr-only">Empresas atendidas</caption>
+                <thead class="border-b border-slate-200 dark:border-slate-700 text-xs muted uppercase">
+                    <tr>${TH('Empresa')}${TH('E-mail')}${TH('Telefone')}${TH('Chamados abertos')}${admin ? TH('Ações', 'text-right pr-0') : ''}</tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                    ${state.companies.map((c) => h`
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
+                        <td class="td font-medium">${c.name}</td>
+                        <td class="td text-xs muted break-all">${c.email || '—'}</td>
+                        <td class="td text-xs">${c.phone || '—'}</td>
+                        <td class="td text-xs">${c.open_ticket_count ? pill('amber', c.open_ticket_count) : h`<span class="muted">&mdash;</span>`}</td>
+                        ${admin ? h`
+                        <td class="td pr-0 text-right whitespace-nowrap">
+                            <button type="button" data-action="open-company" data-id="${c.id}" class="btn btn-sm btn-ghost" aria-label="Editar ${c.name}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                        </td>` : ''}
+                    </tr>`)}
+                </tbody>
+            </table>
+        </div>` : emptyState('fa-building', 'Nenhuma empresa cadastrada', 'Cadastre uma empresa antes de abrir chamados para usuários finais.')}
+    </div>`;
+}
+function openCompanyModal(id) {
+    if (!can('manageUsers')) return;
+    $('#company-form').reset();
+    const c = id ? state.companies.find((x) => x.id === Number(id)) : null;
+    $('#company-modal-title').textContent = c ? 'Editar empresa' : 'Nova empresa';
+    $('#cmp-id').value = c ? c.id : '';
+    $('#cmp-name').value = c ? c.name : '';
+    $('#cmp-email').value = c && c.email ? c.email : '';
+    $('#cmp-phone').value = c && c.phone ? c.phone : '';
+    $('#cmp-address').value = c && c.address ? c.address : '';
+    openModal('company-modal');
+}
+async function handleSaveCompany() {
+    if (!can('manageUsers')) return;
+    const id = $('#cmp-id').value ? Number($('#cmp-id').value) : null;
+    const name = $('#cmp-name').value.trim();
+    if (!name) { showToast('O nome da empresa é obrigatório.', 'error'); return; }
+    const body = {
+        name,
+        email: $('#cmp-email').value.trim() || null,
+        phone: $('#cmp-phone').value.trim() || null,
+        address: $('#cmp-address').value.trim() || null
+    };
+    if (id) await api('/companies/' + id, { method: 'PATCH', body });
+    else await api('/companies', { method: 'POST', body });
+    showToast(id ? 'Empresa atualizada.' : 'Empresa cadastrada.', 'success');
+    closeModal('company-modal');
+    await loadData();
+    refresh();
 }
 
 // --- Settings & 2FA ---
@@ -1263,6 +1332,7 @@ function openNewTicket() {
     $('#ticket-form').reset();
     // Staff file on behalf of someone and pick the company. An end user's company and name come from their account.
     $('#tf-staff-fields').classList.toggle('hidden', !staff);
+    $('#tf-no-company').classList.toggle('hidden', !staff || state.companies.length > 0);
     $('#tf-company').required = staff;
     if (staff) {
         $('#tf-requester').innerHTML = String(h`<option value="">-- Ninguém (abertura interna) --</option>${activeUsers().map((u) => h`<option value="${u.id}">${u.name} (${u.email})</option>`)}`);
@@ -1551,6 +1621,7 @@ const actions = {
     'delete-asset': (el) => deleteAsset(el.dataset.id),
     'open-user': (el) => openUserModal(el.dataset.id),
     'delete-user': (el) => deleteUser(el.dataset.id),
+    'open-company': (el) => openCompanyModal(el.dataset.id),
     'login-back': () => { pending2fa = null; loginError(''); $('#login-code').value = ''; showLoginStep(1); },
     'start-2fa': () => startTwoFactor(),
     'cancel-2fa': () => cancelTwoFactor(),
@@ -1564,7 +1635,8 @@ const actions = {
 const forms = {
     'login': handleLogin, 'login-2fa': handleLogin2fa, 'forgot': handlePasswordReset,
     'password': handleChangePassword, 'totp-enable': enableTwoFactor, 'totp-disable': disableTwoFactor, 'new-ticket': handleCreateTicket,
-    'ticket-note': handleAddNote, 'asset': handleSaveAsset, 'user': handleSaveUser, 'profile': handleSaveProfile
+    'ticket-note': handleAddNote, 'asset': handleSaveAsset, 'user': handleSaveUser, 'profile': handleSaveProfile,
+    'company': handleSaveCompany
 };
 const inputs = {
     'ticket-search': (el) => { state.ui.ticketSearch = el.value; refreshTicketResults(); },
