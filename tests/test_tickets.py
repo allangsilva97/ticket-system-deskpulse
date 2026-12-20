@@ -244,6 +244,8 @@ def test_list_filters_search_sort_and_pagination(admin, company, make_tech, make
     assert [t["id"] for t in admin.get("/api/tickets", params={"assignee": "me"},
                                        headers=tech_headers).json()["items"]] == [b["id"]]
     assert ids(sort="priority", order="desc") == [b["id"], c["id"], a["id"], d["id"]]  # untriaged last
+    assert ids(sort="due_at", order="asc") == [b["id"], c["id"], a["id"], d["id"]]     # no deadline: last, whatever the DB
+    assert ids(sort="due_at", order="desc") == [a["id"], c["id"], b["id"], d["id"]]
 
     page = admin.get("/api/tickets", params={"page_size": 2, "page": 2, "sort": "id", "order": "asc"}).json()
     assert page["total"] == 4 and [t["id"] for t in page["items"]] == [c["id"], d["id"]]

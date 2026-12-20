@@ -78,6 +78,14 @@ def test_api_responses_are_not_cached(client):
     assert client.get("/api/health").headers["Cache-Control"] == "no-store"
 
 
+def test_pages_and_scripts_are_revalidated_not_guessed(client):
+    for path in ("/", "/console", "/deskpulse/app.js", "/static/app.js"):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        assert r.headers["Cache-Control"] == "no-cache", path
+        assert r.headers["ETag"], path  # revalidation needs a validator
+
+
 def test_https_gets_hsts(client):
     r = client.get("https://testserver/api/health")
     assert "max-age=" in r.headers["Strict-Transport-Security"]

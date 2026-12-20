@@ -26,6 +26,9 @@ tickets.db-shm
 .claude/
 *.log
 
+# Local notes and generated admin passwords
+.local/
+
 # Editors / OS
 .DS_Store
 Thumbs.db

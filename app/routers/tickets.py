@@ -126,9 +126,12 @@ def list_tickets(
 ):
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     col = SORT_COLUMNS[sort]
+    direction = col.asc() if order == "asc" else col.desc()
+    if sort == "due_at":
+        direction = direction.nulls_last()  # no deadline yet (untriaged) goes last on every database and both ways
     rows = db.scalars(
         stmt.options(*LIST_OPTIONS)
-        .order_by(col.asc() if order == "asc" else col.desc(), T.id.desc())
+        .order_by(direction, T.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()

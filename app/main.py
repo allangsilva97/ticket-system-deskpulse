@@ -60,6 +60,10 @@ async def security_headers(request: Request, call_next):
         headers.setdefault("Content-Security-Policy", CSP)
     if request.url.path.startswith("/api/"):
         headers.setdefault("Cache-Control", "no-store")  # tickets and user lists shouldn't sit in a shared cache
+    elif path in ("/", "/console") or path.startswith(("/deskpulse", "/static")):
+        # The pages and scripts carry an ETag but no lifetime, so browsers guess one and can keep running an old
+        # script against a newer API after a deploy. "no-cache" = reuse only after the server confirms it is current.
+        headers.setdefault("Cache-Control", "no-cache")
     if request.url.scheme == "https":
         headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response

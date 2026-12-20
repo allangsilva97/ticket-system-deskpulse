@@ -13,6 +13,9 @@ IS_SQLITE = config.DATABASE_URL.startswith("sqlite")
 engine = create_engine(
     config.DATABASE_URL,
     connect_args={"check_same_thread": False} if IS_SQLITE else {},
+    # A pooled PostgreSQL connection can be closed by the host while idle (Neon suspends, serverless freezes):
+    # test it before use instead of failing the first request after a quiet spell.
+    pool_pre_ping=not IS_SQLITE,
 )
 
 if IS_SQLITE:

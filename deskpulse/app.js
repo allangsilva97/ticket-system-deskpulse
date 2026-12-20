@@ -816,7 +816,7 @@ function ticketResults() {
     const rows = all.filter((t) =>
         (ui.ticketStatus === 'all' || t.status === ui.ticketStatus)
         && (ui.ticketPriority === 'all' || t.priority === ui.ticketPriority)
-        && (!q || [t.id, t.subject, t.requester, t.category, assigneeName(t)].some((v) => String(v).toLowerCase().includes(q))));
+        && (!q || [t.id, t.subject, t.requester, t.category, lbl('category', t.category), assigneeName(t)].some((v) => String(v).toLowerCase().includes(q))));
     const filtered = q || ui.ticketStatus !== 'all' || ui.ticketPriority !== 'all';
     if (!rows.length) {
         return emptyState('fa-ticket', filtered ? 'Nenhum chamado corresponde aos filtros' : 'Nenhum chamado ainda',
@@ -855,7 +855,7 @@ function assetResults() {
     const rows = state.assets.filter((a) =>
         (ui.assetType === 'all' || a.type === ui.assetType)
         && (ui.assetStatus === 'all' || a.status === ui.assetStatus)
-        && (!q || [a.id, a.name, a.type, a.serial, a.assignedUser].some((v) => String(v).toLowerCase().includes(q))));
+        && (!q || [a.id, a.name, a.type, lbl('type', a.type), a.serial, a.assignedUser].some((v) => String(v).toLowerCase().includes(q))));
     const filtered = q || ui.assetType !== 'all' || ui.assetStatus !== 'all';
     if (!rows.length) {
         return emptyState('fa-boxes-stacked', filtered ? 'Nenhum ativo corresponde aos filtros' : 'O inventário está vazio',
@@ -1148,7 +1148,10 @@ function renderTicketDetail() {
     const activeId = document.activeElement && body.contains(document.activeElement) ? document.activeElement.id : '';
 
     const asset = t.asset;
-    const techs = state.users.filter((u) => (u.role === 'Admin' || u.role === 'Technician') && (u.status === 'Active' || u.id === t.assigneeId));
+    const isStaff = (u) => u.role === 'Admin' || u.role === 'Technician';
+    // The current assignee always stays in the list, even if the account was deactivated or lost its staff role afterwards:
+    // otherwise the select would claim the ticket is unassigned.
+    const techs = state.users.filter((u) => u.id === t.assigneeId || (isStaff(u) && u.status === 'Active'));
     const items = staff ? t.timeline : t.timeline.filter((n) => !n.internal);
 
     body.innerHTML = String(h`
@@ -1183,7 +1186,7 @@ function renderTicketDetail() {
                 <label for="td-assignee" class="field-label">Responsável</label>
                 <select id="td-assignee" data-change="ticket-assignee" data-id="${t.id}" class="field">
                     <option value="">${UNASSIGNED}</option>
-                    ${techs.map((u) => h`<option value="${u.id}" ${u.id === t.assigneeId ? 'selected' : ''}>${u.name}${u.status !== 'Active' ? ' (inativo)' : ''}</option>`)}
+                    ${techs.map((u) => h`<option value="${u.id}" ${u.id === t.assigneeId ? 'selected' : ''}>${u.name}${u.status !== 'Active' ? ' (inativo)' : !isStaff(u) ? ' (sem acesso da equipe)' : ''}</option>`)}
                 </select>
             </div>
         </div>` : ''}
@@ -1317,12 +1320,6 @@ async function logout() {
     endSession();
     showToast('Você saiu da sua conta.', 'info');
     navigate('home');
-}
-function handlePasswordReset() {
-    closeModal('forgot-modal');
-    $('#reset-email').value = '';
-    // No e-mail service is connected yet, so say so instead of pretending a message was sent.
-    showToast('A recuperação por e-mail ainda não está disponível. Peça a um administrador para definir uma nova senha para você.', 'info');
 }
 
 // --- Tickets ---
@@ -1633,7 +1630,7 @@ const actions = {
     'confirm-yes': () => { const r = confirmResolver; confirmResolver = null; closeModal('confirm-modal'); if (r) r(true); }
 };
 const forms = {
-    'login': handleLogin, 'login-2fa': handleLogin2fa, 'forgot': handlePasswordReset,
+    'login': handleLogin, 'login-2fa': handleLogin2fa,
     'password': handleChangePassword, 'totp-enable': enableTwoFactor, 'totp-disable': disableTwoFactor, 'new-ticket': handleCreateTicket,
     'ticket-note': handleAddNote, 'asset': handleSaveAsset, 'user': handleSaveUser, 'profile': handleSaveProfile,
     'company': handleSaveCompany
